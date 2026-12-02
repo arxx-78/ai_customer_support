@@ -13,14 +13,10 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(title=settings.APP_NAME)
 
 # --- CORS CONFIGURATION ---
-# Inga namma Localhost and Vercel URL rendu-vayum allow pandrom.
+# Inga namma Ellaa domains-ayum allow pandrom (Testing-ku).
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173", 
-        "http://127.0.0.1:5173",
-        "https://ai-customer-support-sandy.vercel.app"  # <-- Unga Vercel URL
-    ], 
+    allow_origins=["*"],  # <-- Ellaa domains-ayum allow pannum
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -36,5 +32,5 @@ app.include_router(tickets.router)
 app.include_router(chat.router)
 
 @app.get("/")
-def root():
+def root(): 
     return {"message": f"Welcome to {settings.APP_NAME} API!"}

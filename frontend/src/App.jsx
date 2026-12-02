@@ -21,8 +21,8 @@ function App() {
   const handleLogin = async (e) => {
     e.preventDefault()
     try {
-      // UNGA RAILWAY URL INGA PODUNGA (LOGIN)
-      const response = await fetch('https://spectacular-flexibility-production-053724d4.up.railway.app/api/auth/login', {
+      // PUTHU RAILWAY URL (LOGIN)
+      const response = await fetch('https://spectacular-flexibility-production-6d8d4636.up.railway.app/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -50,8 +50,8 @@ function App() {
     setIsLoading(true)
 
     try {
-      // UNGA RAILWAY URL INGA PODUNGA (CHAT)
-      const response = await fetch('https://spectacular-flexibility-production-053724d4.up.railway.app/api/chat', {
+      // PUTHU RAILWAY URL (CHAT)
+      const response = await fetch('https://spectacular-flexibility-production-6d8d4636.up.railway.app/api/chat', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

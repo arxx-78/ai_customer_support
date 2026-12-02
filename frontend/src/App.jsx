@@ -21,7 +21,8 @@ function App() {
   const handleLogin = async (e) => {
     e.preventDefault()
     try {
-      const response = await fetch('http://localhost:8000/api/auth/login', {
+      // LOCALHOST MAATHI RAILWAY URL PODUNGA
+      const response = await fetch('https://spectacular-flexibility-production.up.railway.app/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -49,7 +50,8 @@ function App() {
     setIsLoading(true)
 
     try {
-      const response = await fetch('http://localhost:8000/api/chat', {
+      // LOCALHOST MAATHI RAILWAY URL PODUNGA
+      const response = await fetch('https://spectacular-flexibility-production.up.railway.app/api/chat', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -199,7 +201,9 @@ function App() {
               }`}>
                 {msg.sender === 'ai' ? (
                   <div className="prose prose-sm max-w-none prose-p:leading-relaxed">
-                    <ReactMarkdown>{msg.text}</ReactMarkdown>
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {msg.text}
+                    </ReactMarkdown>
                   </div>
                 ) : (
                   msg.text

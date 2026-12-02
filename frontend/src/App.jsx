@@ -22,7 +22,7 @@ function App() {
     e.preventDefault()
     try {
       // PUTHU RAILWAY URL (LOGIN)
-      const response = await fetch('https://spectacular-flexibility-production-6d8d4636.up.railway.app/api/auth/login', {
+      const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -51,7 +51,7 @@ function App() {
 
     try {
       // PUTHU RAILWAY URL (CHAT)
-      const response = await fetch('https://spectacular-flexibility-production-6d8d4636.up.railway.app/api/chat', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

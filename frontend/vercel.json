@@ -1,0 +1,8 @@
+﻿{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://spectacular-flexibility-production-6d8d4636.up.railway.app/api/:path*"
+    }
+  ]
+}

@@ -21,8 +21,8 @@ function App() {
   const handleLogin = async (e) => {
     e.preventDefault()
     try {
-      // LOCALHOST MAATHI RAILWAY URL PODUNGA
-      const response = await fetch('https://spectacular-flexibility-production.up.railway.app/api/auth/login', {
+      // UNGA RAILWAY URL INGA PODUNGA (LOGIN)
+      const response = await fetch('https://spectacular-flexibility-production-053724d4.up.railway.app/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
@@ -50,8 +50,8 @@ function App() {
     setIsLoading(true)
 
     try {
-      // LOCALHOST MAATHI RAILWAY URL PODUNGA
-      const response = await fetch('https://spectacular-flexibility-production.up.railway.app/api/chat', {
+      // UNGA RAILWAY URL INGA PODUNGA (CHAT)
+      const response = await fetch('https://spectacular-flexibility-production-053724d4.up.railway.app/api/chat', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',

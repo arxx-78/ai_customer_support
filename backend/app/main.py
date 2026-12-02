@@ -1,19 +1,26 @@
 import logging
 logging.basicConfig(level=logging.INFO)
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database.connection import engine, Base
 from app.api import auth, customers, billing, invoices, payments, tickets, chat
 
+# Database Tables Create Pandrom
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title=settings.APP_NAME)
 
-# CORS Configuration - Explicit-ah frontend-a allow pandrom
+# --- CORS CONFIGURATION ---
+# Inga namma Localhost and Vercel URL rendu-vayum allow pandrom.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173", 
+        "http://127.0.0.1:5173",
+        "https://ai-customer-support-sandy.vercel.app"  # <-- Unga Vercel URL
+    ], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

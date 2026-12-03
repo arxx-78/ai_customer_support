@@ -13,3 +13,4 @@ pydantic
 python-jose
 python-multipart
 email-validator
+pydantic-settings

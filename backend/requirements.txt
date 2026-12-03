@@ -8,6 +8,8 @@ bcrypt
 groq
 langchain-core
 langchain-groq
+langgraph
+langgraph-checkpoint-sqlite
 faker
 pydantic
 python-jose

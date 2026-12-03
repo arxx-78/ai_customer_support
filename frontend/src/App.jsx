@@ -27,14 +27,25 @@ function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       })
-      const data = await response.json()
-      if (response.ok) {
+
+      // 1. Check if the response is okay BEFORE parsing JSON
+      if (!response.ok) {
+        // Try to parse the error JSON safely, fallback if it fails
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Login failed with status ${response.status}`);
+      }
+
+      // 2. Safely parse the success JSON
+      const data = await response.json();
+      
+      if (data.access_token) {
         setToken(data.access_token)
         // Add welcome message
         setMessages([{ sender: 'ai', text: "Hello! 👋 I'm your AI Customer Support assistant. How can I help you today?" }])
       } else {
-        alert('Login failed: ' + data.detail)
+        throw new Error("No access token received from server.");
       }
+
     } catch (err) {
       alert('Error: ' + err.message)
     }
@@ -59,14 +70,22 @@ function App() {
         },
         body: JSON.stringify({ message: input })
       })
-      const data = await response.json()
-      if (response.ok) {
-        setMessages(prev => [...prev, { sender: 'ai', text: data.response }])
-      } else {
-        setMessages(prev => [...prev, { sender: 'ai', text: 'Error: ' + data.detail }])
+      
+      // Safety check for chat as well
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        throw new Error(errorData?.detail || `Chat failed with status ${response.status}`);
       }
+
+      const data = await response.json()
+      setMessages(prev => [...prev, { sender: 'ai', text: data.response }])
+      
     } catch (err) {
-      alert('Error: ' + err.message)
+      // Hide raw errors and give a polite fallback message
+      setMessages(prev => [...prev, { 
+        sender: 'ai', 
+        text: "I'm having a little trouble connecting to my database right now. Please try asking again in a moment!" 
+      }])
     } finally {
       setIsLoading(false)
     }
@@ -200,7 +219,7 @@ function App() {
                   : 'bg-white text-slate-700 border border-slate-200 shadow-sm rounded-tl-sm'
               }`}>
                 {msg.sender === 'ai' ? (
-                  <div className="prose prose-sm max-w-none prose-p:leading-relaxed">
+                  <div className="prose prose-sm max-w-none prose-p:leading-relaxed prose-h3:text-blue-700 prose-h3:border-b prose-h3:pb-2 prose-h3:mb-4">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                       {msg.text}
                     </ReactMarkdown>

@@ -1,0 +1,8 @@
+.env
+venv/
+venv_backup/
+venv_old/
+error.log
+__pycache__/
+*.pyc
+app/tests/

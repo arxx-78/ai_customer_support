@@ -115,6 +115,19 @@ function App() {
   const [customerPortalData, setCustomerPortalData] = useState(null)
 
   const messagesEndRef = useRef(null)
+  const tokenRef = useRef(token)
+  tokenRef.current = token
+  const activeViewRef = useRef(activeView)
+  activeViewRef.current = activeView
+
+  const navigateView = useCallback((nextView) => {
+    setMobileMenuOpen(false)
+    if (nextView === activeViewRef.current) return
+    setActiveView(nextView)
+    if (typeof window !== 'undefined' && window.history?.pushState) {
+      window.history.pushState({ view: nextView, authed: true }, '', `#${nextView}`)
+    }
+  }, [])
 
   const {
     transcript,
@@ -125,6 +138,24 @@ function App() {
 
   useEffect(() => {
     localStorage.removeItem('supportai_token')
+    if (typeof window !== 'undefined' && window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
+  }, [])
+
+  useEffect(() => {
+    const handlePopState = (event) => {
+      if (!tokenRef.current) return
+      const targetView = event.state?.view || 'chat'
+      if (['chat', 'admin', 'create_account', 'customer'].includes(targetView)) {
+        setActiveView(targetView)
+        setMobileMenuOpen(false)
+      } else {
+        setActiveView('chat')
+      }
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
   useEffect(() => {
@@ -163,6 +194,9 @@ function App() {
     setPortalPassword('')
     setPortalError('')
     setCustomerPortalData(null)
+    if (typeof window !== 'undefined' && window.history?.replaceState) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    }
   }, [])
 
   const fetchCustomerContext = useCallback(async (activeToken) => {
@@ -300,6 +334,11 @@ function App() {
         setToken(data.access_token)
         setMessages([WELCOME_MESSAGE])
         setThreadId(null)
+        setActiveView('chat')
+        if (typeof window !== 'undefined' && window.history?.pushState) {
+          window.history.replaceState({ view: 'chat', authed: true }, '', '#chat')
+          window.history.pushState({ view: 'chat', authed: true }, '', '#chat')
+        }
       } else {
         throw new Error('No access token received from server.')
       }
@@ -338,8 +377,7 @@ function App() {
   }
 
   const handleNewChat = () => {
-    setActiveView('chat')
-    setMobileMenuOpen(false)
+    navigateView('chat')
     setThreadId(null)
     setMessages([WELCOME_MESSAGE])
     setInput('')
@@ -704,9 +742,8 @@ function App() {
         <button
           type="button"
           onClick={() => {
-            setActiveView('create_account')
             setCreateError('')
-            setMobileMenuOpen(false)
+            navigateView('create_account')
           }}
           className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
             activeView === 'create_account'
@@ -719,10 +756,7 @@ function App() {
 
         <button
           type="button"
-          onClick={() => {
-            setActiveView('admin')
-            setMobileMenuOpen(false)
-          }}
+          onClick={() => navigateView('admin')}
           className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
             activeView === 'admin'
               ? 'bg-slate-800 text-white border border-slate-700'
@@ -735,9 +769,8 @@ function App() {
         <button
           type="button"
           onClick={() => {
-            setActiveView('customer')
             setPortalError('')
-            setMobileMenuOpen(false)
+            navigateView('customer')
           }}
           className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
             activeView === 'customer'
@@ -824,6 +857,15 @@ function App() {
           </div>
 
           <div className="flex items-center gap-2">
+            {activeView !== 'chat' && (
+              <button
+                type="button"
+                onClick={() => navigateView('chat')}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600 hover:bg-blue-50/50 transition-all"
+              >
+                <ArrowLeft size={14} /> Back to Chat
+              </button>
+            )}
             {activeView === 'chat' && (
               <button
                 type="button"
@@ -835,13 +877,15 @@ function App() {
               </button>
             )}
             <div className="flex items-center gap-2 md:hidden">
-              <button
-                type="button"
-                onClick={() => setActiveView(activeView === 'chat' ? 'admin' : 'chat')}
-                className="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700"
-              >
-                {activeView === 'chat' ? 'Admin' : 'Chat'}
-              </button>
+              {activeView === 'chat' && (
+                <button
+                  type="button"
+                  onClick={() => navigateView('admin')}
+                  className="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700"
+                >
+                  Admin
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleSignOut}
@@ -1215,7 +1259,7 @@ function App() {
                         setPortalError('')
                         setPortalCustomerId(String(createdAccount.customer_id))
                         setPortalPassword('')
-                        setActiveView('customer')
+                        navigateView('customer')
                       }}
                       className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
                     >

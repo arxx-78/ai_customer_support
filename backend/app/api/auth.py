@@ -11,6 +11,7 @@ from app.database.schemas import (
     UserResponse,
 )
 from app.services.authentication import get_password_hash, verify_password, create_access_token
+from app.tools import customer_tools
 from app.tools.customer_tools import format_payment_mode
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
@@ -38,6 +39,7 @@ def register_user(user: UserCreate, db: Session = Depends(get_db)):
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
+    customer_tools._TOOL_CACHE.clear()
     return new_user
 
 @router.post("/login", response_model=Token)

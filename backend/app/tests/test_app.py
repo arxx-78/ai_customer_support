@@ -536,6 +536,49 @@ class BackendTestSuite(unittest.TestCase):
             mock_cached.assert_not_called()
             self.assertIn("invoices", out_fast["messages"][-1].content.lower())
 
+            # Verify fast-path resolves explicit numeric Customer ID lookup without LLM call
+            db_cid = self.TestingSessionLocal()
+            try:
+                cust_new = Customer(
+                    full_name="Fast Lookup",
+                    email="agent@example.com",
+                    phone="+919900112233",
+                    password_hash="x",
+                )
+                cust_target = Customer(
+                    customer_id=1003,
+                    full_name="New Customer 1003",
+                    email="cust1003@example.com",
+                    phone="+919900112244",
+                    password_hash="x",
+                )
+                db_cid.add_all([cust_new, cust_target])
+                db_cid.commit()
+                db_cid.refresh(cust_new)
+                agent_cid = cust_new.customer_id
+            finally:
+                db_cid.close()
+
+            with patch("app.agent.nodes._get_cached_llms") as mock_cached_cid:
+                out_cid = agent_node(
+                    {
+                        "messages": [HumanMessage(content="1003 customer details")],
+                        "customer_id": agent_cid,
+                        "intent": "",
+                    }
+                )
+                out_denied = agent_node(
+                    {
+                        "messages": [HumanMessage(content="1 customer details")],
+                        "customer_id": 1003,
+                        "intent": "",
+                    }
+                )
+            mock_cached_cid.assert_not_called()
+            self.assertIn("New Customer 1003", out_cid["messages"][-1].content)
+            self.assertIn("cust1003@example.com", out_cid["messages"][-1].content)
+            self.assertIn("Access denied", out_denied["messages"][-1].content)
+
             # Verify direct-return table tools skip redundant second LLM call when LLM is used
             report_call = AIMessage(
                 content="",

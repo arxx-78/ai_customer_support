@@ -19,6 +19,7 @@ from app.tools.customer_tools import (
     get_invoice_report,
     get_latest_invoice,
     get_unpaid_invoices_count,
+    lookup_customer_by_id_markdown,
 )
 
 logger = logging.getLogger(__name__)
@@ -115,13 +116,51 @@ def _try_fast_path(user_text: str, customer_id: int) -> str | None:
         return get_customer_billing.invoke({"customer_id": customer_id})
 
     if re.search(r"\b(my profile|my details|my account)\b", text):
-        return get_customer_details.invoke({"customer_id": customer_id})
+        return lookup_customer_by_id_markdown(customer_id, customer_id)
+
+    # Explicit numeric Customer ID queries (e.g. "1003", "1003 customer details", "customer 1003", "customer id 1003")
+    id_match = (
+        re.fullmatch(r"#?(\d{1,7})", text)
+        or re.search(r"\b(?:customer(?:\s*id)?|id|user|client)\s*#?\s*(\d{1,7})\b", text)
+        or re.search(r"\b(\d{1,7})\s+(?:customer(?:\s+details)?|details|profile|info|invoices?|account|status)\b", text)
+        or re.match(r"^(?:show|get|find|lookup|check|view)\s+#?(\d{1,7})$", text)
+    )
+    if id_match:
+        return lookup_customer_by_id_markdown(int(id_match.group(1)), customer_id)
 
     name_match = re.match(r"^(?:find|search|lookup|get|show)\s+(?:customer|user|client)?\s*(?:details\s+(?:for|of)\s+)?([a-z][a-z\s]{1,40})$", text)
     if name_match:
         candidate = name_match.group(1).strip()
         if candidate not in {"all", "customers", "invoices", "unpaid", "paid", "overdue", "my", "billing"}:
             return get_customer_details_by_name.invoke({"customer_name": candidate})
+
+    return None
+
+
+def _local_fallback_reply(user_text: str, customer_id: int) -> str | None:
+    """Provide a helpful local DB/support response if external LLM APIs are unavailable."""
+    text = re.sub(r"\s+", " ", (user_text or "").strip().lower())
+    if not text:
+        return None
+
+    if text in {"hi", "hello", "hey", "help", "hii", "hlo"} or "what can you do" in text:
+        return (
+            "Hello! I'm **Customer Support Assist**. I can help right away with:\n"
+            "- **Customer lookup**: enter any Customer ID (e.g., `1003 customer details`) or name (`show customer Amy Hopkins`)\n"
+            "- **All customer details**: type `all customer details`\n"
+            "- **Invoices & billing**: type `latest invoice`, `my invoices`, `non paid list`, or `how many unpaid invoices?`\n"
+            "- **Human support**: click **Talk to Human** at the top right to create a priority ticket."
+        )
+
+    if any(w in text for w in ("invoice", "bill", "payment", "due", "paid", "unpaid")):
+        return get_customer_invoices.invoke({"customer_id": customer_id})
+
+    if any(w in text for w in ("detail", "profile", "account", "status", "email", "phone", "mobile")):
+        return lookup_customer_by_id_markdown(customer_id, customer_id)
+
+    # Check if user typed a bare customer name (e.g. "Amy Hopkins")
+    if re.fullmatch(r"[a-z][a-z\s]{1,35}", text):
+        return get_customer_details_by_name.invoke({"customer_name": text})
 
     return None
 
@@ -348,6 +387,9 @@ def agent_node(state: AgentState):
 
     if not answer:
         answer = _invoke_gemini_fallback(system_prompt, messages, customer_id)
+
+    if not answer and isinstance(customer_id, int):
+        answer = _local_fallback_reply(latest_user_text, customer_id)
 
     if not answer:
         answer = "Sorry, my AI brain is having trouble right now. Please try again later."

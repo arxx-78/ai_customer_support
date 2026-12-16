@@ -376,6 +376,56 @@ def send_sms_alert(customer_name: str, phone: str) -> str:
     return f"SMS alert successfully sent to {name} ({target_phone})."
 
 
+def lookup_customer_by_id_markdown(requested_customer_id: int, actor_customer_id: int) -> str:
+    """Return full profile and invoice details for a requested customer_id (Agent/Admin or self only)."""
+    req_cid = int(requested_customer_id)
+    act_cid = int(actor_customer_id)
+
+    def _query(db):
+        actor = db.query(Customer).filter(Customer.customer_id == act_cid).first()
+        is_agent = actor and actor.email == "agent@example.com"
+        if req_cid != act_cid and not is_agent:
+            return f"Access denied: you can only view details for your own Customer ID (#{act_cid})."
+
+        cust = db.query(Customer).filter(Customer.customer_id == req_cid).first()
+        if not cust:
+            return f"No customer found with Customer ID **#{req_cid}**."
+
+        invoices = (
+            db.query(Invoice)
+            .filter(Invoice.customer_id == req_cid)
+            .order_by(Invoice.invoice_date.desc(), Invoice.invoice_id.desc())
+            .all()
+        )
+
+        result = f"### Customer Details (ID #{cust.customer_id} — {cust.full_name})\n\n"
+        result += "| Customer ID | Customer Name | Contact Details | Email | Invoice No | Date | Due Date | Total Amount | Paid Amount | Payment Method | Paid Amount Date | Status |\n"
+        result += "|---|---|---|---|---|---|---|---|---|---|---|---|\n"
+
+        if not invoices:
+            result += (
+                f"| {cust.customer_id} | {cust.full_name} | {cust.phone} | {cust.email} | "
+                f"N/A | N/A | N/A | $0.00 | $0.00 | N/A | N/A | {cust.account_status} |\n\n"
+                f"*(No invoices recorded for Customer ID #{cust.customer_id} yet.)*"
+            )
+            return result
+
+        for inv in invoices:
+            inv_date = inv.invoice_date.strftime("%Y-%m-%d") if inv.invoice_date else "N/A"
+            due_date = inv.due_date.strftime("%Y-%m-%d") if inv.due_date else "N/A"
+            pay_date = inv.payment_date.strftime("%Y-%m-%d") if inv.payment_date else "N/A"
+            total_amt = float(inv.total_amount or 0.0)
+            paid_amt = float(inv.paid_amount or 0.0)
+            result += (
+                f"| {cust.customer_id} | {cust.full_name} | {cust.phone} | {cust.email} | "
+                f"{inv.invoice_number} | {inv_date} | {due_date} | ${total_amt:.2f} | ${paid_amt:.2f} | "
+                f"{format_payment_mode(inv.payment_mode)} | {pay_date} | {inv.invoice_status} |\n"
+            )
+        return result
+
+    return _run_with_db(_query)
+
+
 @tool
 def get_all_customers_list(limit: int = 25, offset: int = 0) -> str:
     """Get a paginated list of all customers (1-100 per page) with full invoice & payment details."""

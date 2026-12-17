@@ -606,6 +606,33 @@ class BackendTestSuite(unittest.TestCase):
             self.assertEqual(mock_llm_tools2.invoke.call_count, 1)
             self.assertIn("invoices", out2["messages"][-1].content.lower())
 
+            # Verify conversational & memory-aware human fallback when LLMs are unavailable
+            from app.agent.nodes import _local_fallback_reply
+
+            job_reply = _local_fallback_reply("wt is your job", agent_cid, [])
+            self.assertIn("Customer Support Assist", job_reply)
+            self.assertNotIn("No customer found", job_reply)
+
+            followup_email = _local_fallback_reply(
+                "what is their email from previous answer?",
+                agent_cid,
+                [
+                    HumanMessage(content="1003 customer details"),
+                    AIMessage(content=out_cid["messages"][-1].content),
+                ],
+            )
+            self.assertIn("cust1003@example.com", followup_email)
+
+            followup_summary = _local_fallback_reply(
+                "summarize your previous answer",
+                agent_cid,
+                [
+                    HumanMessage(content="1003 customer details"),
+                    AIMessage(content=out_cid["messages"][-1].content),
+                ],
+            )
+            self.assertIn("New Customer 1003", followup_summary)
+
     def test_chat_endpoint_multi_turn_and_isolation(self):
         _, headers1 = self._register_and_login(
             name="Chat User 1", email="c1@example.com", phone="+914444444444"

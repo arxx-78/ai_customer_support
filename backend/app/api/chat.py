@@ -41,8 +41,8 @@ class ChatMessageOut(BaseModel):
     message: str
 
 
-def _compact_history_text(text: str, max_len: int = 500) -> str:
-    """Keep historical AI table dumps compact so subsequent LLM turns stay fast."""
+def _compact_history_text(text: str, max_len: int = 2500) -> str:
+    """Keep historical AI answers readable for follow-up context without blowing token limits."""
     if len(text) <= max_len:
         return text
     return text[:max_len] + "\n...[truncated previous table]"
